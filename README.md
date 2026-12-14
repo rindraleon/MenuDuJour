@@ -14,11 +14,13 @@ flutter test
 flutter run
 ```
 
-Android : SDK Android et JDK 17 requis. Pour un APK de test : `flutter build apk --release`. Sans secrets de signature, ce build utilise une clé **debug**, impropre à la distribution publique. Le workflow de release exige un keystore stocké dans les secrets GitHub Actions.
+Android : SDK Android et JDK 17 requis. Pour produire des APK de test par architecture : `flutter build apk --release --split-per-abi`, puis `scripts/check_apk_size.sh build/app/outputs/flutter-apk/app-*-release.apk`. Le contrôle limite chaque fichier à 20 000 000 octets ; un build universel n’est pas couvert par cette garantie. Choisissez l’APK correspondant à l’architecture de l’appareil. Sans secrets de signature, ce build utilise une clé **debug**, impropre à la distribution publique. Le workflow de release exige un keystore stocké dans les secrets GitHub Actions.
 
 ## Fonctionnalités
 
-- Catalogue hors ligne de **77 fiches malagasy** (25 suggestions de repas et 52 fiches de découverte : plats, collations, desserts et boissons ; sélection non exhaustive), recherche tolérante aux accents, catégories et tags, tri alphabétique ou par durée indicative.
+- Données hors ligne de **77 fiches malagasy**, dont 13 spécialités actuellement illustrées et publiées (25 suggestions de repas et 52 fiches de découverte : plats, collations, desserts et boissons ; sélection non exhaustive), recherche tolérante aux accents, catégories et tags, tri alphabétique ou par durée indicative.
+- Illustration générée par IA, fichiers WebP locaux et contrôle de décodage au démarrage. Une fiche sans image valide reste stockée mais est masquée du catalogue, des favoris et des menus à l’écran. Les anciens menus restent enregistrés.
+- Une première recette sourcée (Akoho sy voanio) propose des quantités ajustables ; les autres ne prétendent pas fournir de quantités.
 - Menus quotidiens, remplacement d'un plat ou du menu entier, calendrier.
 - Favoris et liste de courses par ingrédients indicatifs, avec cases à cocher.
 - Réglages locaux (mode sombre et préférence d'heure de rappel) ; les notifications système ne sont **pas** envoyées.
@@ -42,4 +44,4 @@ Nom installé **Menu du jour** sur Android, iOS et Web. Icône originale de l'ap
 
 ## Vérifications
 
-Vérifications actuelles réussies : formatage, `flutter analyze`, 15 tests Flutter et build Web (`flutter build web --release --no-wasm-dry-run -O1`). La compilation APK Android reste à confirmer avec le SDK Android ou dans GitHub Actions ; **aucune APK précompilée n'est incluse**.
+Pour les résultats de validation et les fonctionnalités non achevées, consulter [RAPPORT_MODIFICATIONS.md](RAPPORT_MODIFICATIONS.md). Une image générée est illustrative et doit être revue par une personne connaissant le plat.

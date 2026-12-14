@@ -16,19 +16,24 @@ class CatalogPage extends StatefulWidget {
 class _CatalogPageState extends State<CatalogPage> {
   final searchController = TextEditingController();
   String query = '';
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     searchController.dispose();
     super.dispose();
   }
 
   void clearFilters() {
+    _debounce?.cancel();
     searchController.clear();
     setState(() {
       query = '';
       category = 'Tout';
       tag = 'Tous';
+      cuisine = 'Toutes';
+      mealType = 'Tous les repas';
       sort = 'Nom';
     });
   }
@@ -36,27 +41,47 @@ class _CatalogPageState extends State<CatalogPage> {
   String category = 'Tout';
   String sort = 'Nom';
   String tag = 'Tous';
+  String cuisine = 'Toutes';
+  String mealType = 'Tous les repas';
 
   @override
   Widget build(BuildContext context) {
-    final items = CatalogQuery(
+    final matches = CatalogQuery(
             text: query,
             category: category,
             tag: tag,
             sort: sort,
+            cuisine: cuisine,
+            mealType: mealType,
             mealIndex: widget.selectedIndex)
-        .apply(catalogItems);
+        .apply(illustratedCatalog);
+    // A single dish may be assigned to several slots without duplicating a card.
+    final seenNames = <String>{};
+    final items = widget.selectedIndex == null
+        ? matches.where((item) => seenNames.add(item.meal.name)).toList()
+        : matches;
     final categories = [
       'Tout',
-      ...catalogItems.map((item) => item.category).toSet()
+      ...illustratedCatalog.map((item) => item.category).toSet()
     ];
-    final tags = ['Tous', ...catalogItems.expand((item) => item.tags).toSet()];
+    final tags = [
+      'Tous',
+      ...illustratedCatalog.expand((item) => item.tags).toSet()
+    ];
+    final cuisines = [
+      'Toutes',
+      ...illustratedCatalog.expand((item) => item.culinaryCategories).toSet()
+    ];
+    final types = [
+      'Tous les repas',
+      ...illustratedCatalog.expand((item) => item.mealTypes).toSet()
+    ];
     final scroll = CustomScrollView(slivers: [
       SliverToBoxAdapter(
           child: PageHeading(
               widget.selectedDate == null ? 'Catalogue' : 'Choisir un plat',
               caption: widget.selectedDate == null
-                  ? '${catalogItems.length} inspirations malagasy à découvrir'
+                  ? '${illustratedCatalog.map((item) => item.meal.name).toSet().length} plats illustrés à découvrir'
                   : mealLabels[widget.selectedIndex!])),
       SliverToBoxAdapter(
           child: Padding(
@@ -64,7 +89,12 @@ class _CatalogPageState extends State<CatalogPage> {
         child: TextField(
           controller: searchController,
           textInputAction: TextInputAction.search,
-          onChanged: (value) => setState(() => query = value),
+          onChanged: (value) {
+            _debounce?.cancel();
+            _debounce = Timer(const Duration(milliseconds: 200), () {
+              if (mounted) setState(() => query = value);
+            });
+          },
           decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
               hintText: 'Nom, ingrédient ou région',
@@ -73,6 +103,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   : IconButton(
                       tooltip: 'Effacer la recherche',
                       onPressed: () {
+                        _debounce?.cancel();
                         searchController.clear();
                         setState(() => query = '');
                       },
@@ -98,6 +129,37 @@ class _CatalogPageState extends State<CatalogPage> {
                     )
                 ],
               ))),
+      SliverToBoxAdapter(
+        child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              DropdownButtonFormField<String>(
+                  initialValue: cuisine,
+                  decoration:
+                      const InputDecoration(labelText: 'Catégorie culinaire'),
+                  isExpanded: true,
+                  items: [
+                    for (final value in cuisines)
+                      DropdownMenuItem(value: value, child: Text(value))
+                  ],
+                  onChanged: (value) => setState(() => cuisine = value!)),
+              DropdownButtonFormField<String>(
+                  initialValue: mealType,
+                  decoration:
+                      const InputDecoration(labelText: 'Moment du repas'),
+                  isExpanded: true,
+                  items: [
+                    for (final value in types)
+                      DropdownMenuItem(value: value, child: Text(value))
+                  ],
+                  onChanged: (value) => setState(() => mealType = value!)),
+              const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('Régimes et allergènes : données non vérifiées.',
+                      style: TextStyle(fontSize: 12))),
+            ])),
+      ),
       SliverToBoxAdapter(
           child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -1,6 +1,6 @@
 part of '../pages.dart';
 
-class MealDetail extends StatelessWidget {
+class MealDetail extends StatefulWidget {
   const MealDetail(
       {super.key,
       required this.item,
@@ -11,6 +11,17 @@ class MealDetail extends StatelessWidget {
   final Planner planner;
   final DateTime? date;
   final int? slot;
+  @override
+  State<MealDetail> createState() => _MealDetailState();
+}
+
+class _MealDetailState extends State<MealDetail> {
+  late int servings = recipesByName[widget.item.meal.name]?.baseServings ?? 2;
+  CatalogItem get item => widget.item;
+  Planner get planner => widget.planner;
+  DateTime? get date => widget.date;
+  int? get slot => widget.slot;
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
       animation: planner,
@@ -24,13 +35,18 @@ class MealDetail extends StatelessWidget {
                 onPressed: () => planner.toggleFavorite(item.meal.name))
           ]),
           body: ListView(padding: const EdgeInsets.all(20), children: [
-            Container(
-                height: 190,
-                decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(22)),
-                child: Icon(iconFor(item),
-                    size: 76, color: Theme.of(context).colorScheme.primary)),
+            if (imageForMeal(item.meal.name) case final asset?)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.asset(asset,
+                      fit: BoxFit.cover,
+                      cacheWidth: 960,
+                      semanticLabel: 'Illustration générée : ${item.meal.name}',
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                ),
+              ),
             const SizedBox(height: 24),
             Text(item.meal.name,
                 style: Theme.of(context)
@@ -49,22 +65,64 @@ class MealDetail extends StatelessWidget {
               Text('Origine indicative : ${item.region}'),
             if (item.prepMinutes != null)
               Text(
-                  'Préparation : ${item.prepMinutes} min · Cuisson : ${item.cookMinutes} min · ${item.servings} personnes (estimations)'),
+                  'Préparation : ${item.prepMinutes} min · Cuisson : ${item.cookMinutes} min (indicatif)'),
             if (item.difficulty != 'À confirmer')
               Text('Difficulté : ${item.difficulty}'),
             const SizedBox(height: 14),
-            Text('Ingrédients indicatifs',
-                style: Theme.of(context).textTheme.titleMedium),
-            Text(item.ingredients.join(' · ')),
+            if (recipesByName[item.meal.name] case final recipe?) ...[
+              Row(children: [
+                Expanded(
+                    child: Text('Portions : $servings',
+                        style: Theme.of(context).textTheme.titleMedium)),
+                IconButton(
+                    tooltip: 'Moins de portions',
+                    onPressed:
+                        servings > 1 ? () => setState(() => servings--) : null,
+                    icon: const Icon(Icons.remove_circle_outline)),
+                IconButton(
+                    tooltip: 'Plus de portions',
+                    onPressed:
+                        servings < 20 ? () => setState(() => servings++) : null,
+                    icon: const Icon(Icons.add_circle_outline)),
+              ]),
+              const Text(
+                  'Quantités adaptées proportionnellement ; ajustez les ingrédients au goût.'),
+              const SizedBox(height: 10),
+              Text('Ingrédients',
+                  style: Theme.of(context).textTheme.titleMedium),
+              for (final ingredient in recipe.ingredients)
+                Text(
+                    '• ${ingredient.name} : ${ingredient.amount == null ? 'quantité à votre convenance' : '${formatAmount(ingredient.scaled(recipe.baseServings, servings)!)} ${ingredient.unit}'}'),
+              const SizedBox(height: 14),
+              Text('Préparation',
+                  style: Theme.of(context).textTheme.titleMedium),
+              for (var i = 0; i < recipe.steps.length; i++)
+                Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('${i + 1}. ${recipe.steps[i]}')),
+              const SizedBox(height: 10),
+              Text('Recette adaptée pour 4 portions de base. ${recipe.source}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ] else ...[
+              Text('Ingrédients indicatifs',
+                  style: Theme.of(context).textTheme.titleMedium),
+              Text(item.ingredients.join(' · ')),
+              const Text('Quantités et étapes non renseignées.'),
+            ],
             const SizedBox(height: 12),
             const Text(
-                'Allergènes : à vérifier selon la recette et la préparation. Les compositions et durées sont indicatives.'),
+                'Allergènes : à vérifier selon les ingrédients et la préparation ; attention aux contaminations croisées.'),
             const SizedBox(height: 20),
             FilledButton.icon(
                 onPressed: item.ingredients.isEmpty
                     ? null
                     : () {
-                        planner.addIngredients(item);
+                        final recipe = recipesByName[item.meal.name];
+                        if (recipe == null) {
+                          planner.addIngredients(item);
+                        } else {
+                          planner.addRecipe(recipe, servings);
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                             content: Text(
                                 'Ingrédients ajoutés à la liste de courses')));

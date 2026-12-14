@@ -47,6 +47,21 @@ class HomePage extends StatelessWidget {
               ...List.generate(3, (index) {
                 final meal = planner.menu(today)[index];
                 final item = itemForMeal(meal, index);
+                if (imageForMeal(meal.name) == null) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: UnillustratedSlot(
+                      label: mealLabels[index],
+                      onChoose: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (_) => CatalogPage(
+                                  planner: planner,
+                                  selectedDate: today,
+                                  selectedIndex: index))),
+                    ),
+                  );
+                }
                 return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: MealTile(

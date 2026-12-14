@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'data/repository.dart';
+import 'data/meal_images.dart';
 import 'state/planner.dart';
 import 'ui/app.dart';
 
@@ -15,7 +16,12 @@ class BootstrapApp extends StatefulWidget {
 }
 
 class _BootstrapAppState extends State<BootstrapApp> {
-  late Future<LocalRepository> loading = LocalRepository.open();
+  late Future<LocalRepository> loading = _load();
+
+  Future<LocalRepository> _load() async {
+    await validateMealImages();
+    return LocalRepository.open();
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<LocalRepository>(
@@ -36,7 +42,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
                             'Impossible de charger les données locales.'),
                         TextButton(
                           onPressed: () => setState(() {
-                            loading = LocalRepository.open();
+                            loading = _load();
                           }),
                           child: const Text('Réessayer'),
                         ),

@@ -3,6 +3,7 @@ import '../core/meal.dart';
 import 'catalog.dart';
 import 'extra_dishes.dart';
 import 'ingredients.dart';
+import 'meal_images.dart';
 
 export '../core/catalog_item.dart';
 
@@ -22,9 +23,12 @@ final catalogItems = [
         ],
         ingredients: ingredientsByCategory[category][i],
         allergens: const ['À vérifier selon la préparation'],
-        minutes: 25 + (i % 4) * 5 + (i % 5) * 10,
-        prepMinutes: 10 + (i % 4) * 5,
-        cookMinutes: 15 + (i % 5) * 10,
+        // Ne pas inventer de durées à partir de l’index du catalogue.
+        minutes: malagasyMeals[category][i].name == 'Akoho sy voanio' ? 60 : 0,
+        prepMinutes:
+            malagasyMeals[category][i].name == 'Akoho sy voanio' ? 15 : null,
+        cookMinutes:
+            malagasyMeals[category][i].name == 'Akoho sy voanio' ? 45 : null,
       ),
   for (final seed in extraDishes) _itemFromSeed(seed),
 ];
@@ -37,9 +41,6 @@ CatalogItem _itemFromSeed(DishSeed seed) => CatalogItem(
       ingredients: seed.ingredients,
       allergens: const ['À vérifier selon la préparation'],
       minutes: seed.prepMinutes + seed.cookMinutes,
-      difficulty: seed.prepMinutes + seed.cookMinutes > 75
-          ? 'Intermédiaire (indicatif)'
-          : 'Facile (indicatif)',
       prepMinutes: seed.prepMinutes,
       cookMinutes: seed.cookMinutes,
       region: seed.region,
@@ -62,4 +63,48 @@ bool canAssignToMeal(CatalogItem item, int slot) {
     'Soupes & bouillons',
     'Street food'
   }.contains(item.category);
+}
+
+/// Published items have a locally decoded image; source data stays intact.
+Iterable<CatalogItem> get illustratedCatalog =>
+    catalogItems.where((item) => imageForMeal(item.meal.name) != null);
+
+/// Classification culinaire distincte des créneaux et des régimes.
+/// Les propriétés non documentées restent absentes, jamais déduites par défaut.
+extension MealClassification on CatalogItem {
+  Set<String> get mealTypes => {
+        for (var slot = 0; slot < mealLabels.length; slot++)
+          if (canAssignToMeal(this, slot)) mealLabels[slot],
+        if (category == 'Petits-déjeuners & goûters') 'Collation',
+      };
+
+  Set<String> get culinaryCategories => {
+        'Malagasy',
+        if (category == 'Viandes & volailles' ||
+            const {
+              'Akoho sy voanio',
+              'Romazava sy vary',
+              'Ravitoto sy henakisoa'
+            }.contains(meal.name))
+          'Viande',
+        if (category == 'Poissons & fruits de mer' ||
+            meal.name == 'Trondro sy lasary')
+          'Poisson',
+        if (category == 'Légumes & accompagnements' ||
+            const {
+              'Vary amin’anana',
+              'Lasopy legioma',
+              'Atody sy anana',
+              'Tsaramaso sy vary'
+            }.contains(meal.name))
+          'Légumes',
+        if (category == 'Desserts & douceurs' ||
+            const {'Koba ravina', 'Mofo akondro', 'Menakely'}
+                .contains(meal.name))
+          'Dessert',
+        if (category == 'Boissons') 'Boisson',
+      };
+
+  // Pas de badge halal, végétarien, végan ou « sans » sans fiche vérifiée.
+  Set<String> get verifiedDietaryTags => const {};
 }

@@ -8,7 +8,7 @@ class FavoritesPage extends StatelessWidget {
       animation: planner,
       builder: (context, _) {
         final names = <String>{};
-        final saved = catalogItems
+        final saved = illustratedCatalog
             .where((item) =>
                 planner.favorites.contains(item.meal.name) &&
                 names.add(item.meal.name))

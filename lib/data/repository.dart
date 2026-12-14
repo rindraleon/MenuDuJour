@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/meal.dart';
+import '../core/shopping_quantity.dart';
 
 class LocalRepository {
   LocalRepository(this.preferences);
@@ -53,4 +54,32 @@ class LocalRepository {
       preferences.getStringList('shopping_v1')?.toSet() ?? {};
   Future<void> saveShopping(Set<String> names) =>
       preferences.setStringList('shopping_v1', names.toList());
+  Map<String, ShoppingQuantity> readShoppingQuantities() {
+    try {
+      final raw = preferences.getString('shopping_quantities_v1');
+      if (raw == null) return {};
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final result = <String, ShoppingQuantity>{};
+      for (final entry in decoded.entries) {
+        try {
+          final value = ShoppingQuantity.fromJson(
+              Map<String, dynamic>.from(entry.value as Map));
+          if (value.amount > 0 &&
+              value.amount.isFinite &&
+              value.unit.isNotEmpty) {
+            result[entry.key] = value;
+          }
+        } catch (_) {/* Preserve other valid entries. */}
+      }
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveShoppingQuantities(Map<String, ShoppingQuantity> values) =>
+      preferences.setString(
+          'shopping_quantities_v1',
+          jsonEncode(
+              values.map((key, value) => MapEntry(key, value.toJson()))));
 }

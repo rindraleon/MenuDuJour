@@ -83,35 +83,58 @@ class MealTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
   @override
-  Widget build(BuildContext context) => Card(
-      child: ListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          leading: CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              child: Icon(iconFor(item),
-                  color: Theme.of(context).colorScheme.primary)),
-          title: Text(item.meal.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(
-              '${item.category}${item.minutes > 0 ? ' · ${item.minutes} min (indicatif)' : ''}\n${item.meal.description}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis),
-          isThreeLine: true,
-          onTap: onTap,
-          trailing: trailing ??
-              IconButton(
-                  tooltip: planner.favorites.contains(item.meal.name)
-                      ? 'Retirer des favoris'
-                      : 'Ajouter aux favoris',
-                  icon: Icon(
-                      planner.favorites.contains(item.meal.name)
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      color: Theme.of(context).colorScheme.primary),
-                  onPressed: () => planner.toggleFavorite(item.meal.name))));
+  Widget build(BuildContext context) {
+    final asset = imageForMeal(item.meal.name);
+    if (asset == null) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Image.asset(asset,
+                fit: BoxFit.cover,
+                cacheWidth: 960,
+                semanticLabel: 'Illustration générée : ${item.meal.name}',
+                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+            child: Row(children: [
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(item.meal.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(
+                        '${item.category}${item.minutes > 0 ? ' · ${item.minutes} min (indicatif)' : ''}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ])),
+              trailing ??
+                  IconButton(
+                      tooltip: planner.favorites.contains(item.meal.name)
+                          ? 'Retirer des favoris'
+                          : 'Ajouter aux favoris',
+                      icon: Icon(
+                          planner.favorites.contains(item.meal.name)
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                          color: colors.primary),
+                      onPressed: () => planner.toggleFavorite(item.meal.name)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 void openMeal(BuildContext context, CatalogItem item, Planner planner,
@@ -119,3 +142,29 @@ void openMeal(BuildContext context, CatalogItem item, Planner planner,
     Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) =>
             MealDetail(item: item, planner: planner, date: date, slot: slot)));
+
+/// Saved meals without an approved image stay in storage, but are not shown.
+class UnillustratedSlot extends StatelessWidget {
+  const UnillustratedSlot(
+      {super.key, required this.label, required this.onChoose});
+  final String label;
+  final VoidCallback onChoose;
+  @override
+  Widget build(BuildContext context) => Card(
+        child: ListTile(
+          title: Text(label),
+          subtitle: const Text(
+              'Image indisponible ; le repas enregistré est conservé.'),
+          trailing: IconButton(
+            tooltip: 'Choisir un plat illustré',
+            icon: const Icon(Icons.swap_horiz),
+            onPressed: onChoose,
+          ),
+        ),
+      );
+}
+
+String shoppingQuantityLabel(ShoppingQuantity? quantity) {
+  if (quantity == null) return 'Quantité non renseignée';
+  return '${formatAmount(quantity.amount)} ${quantity.unit}${quantity.hasUnspecified ? ' + quantité non renseignée' : ''}';
+}
