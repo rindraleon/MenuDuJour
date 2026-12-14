@@ -25,9 +25,9 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --release --split-per-abi
-      - run: bash scripts/check_apk_size.sh build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-x86_64-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: menu-du-jour-apk
           path: build/app/outputs/flutter-apk/app-*-release.apk
           if-no-files-found: error
+      - run: bash scripts/check_apk_size.sh build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-x86_64-release.apk

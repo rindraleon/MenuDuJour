@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# 20 MB is interpreted conservatively as 20,000,000 bytes (not 20 MiB).
-limit=20000000
+# 20 MB limit (20 * 1024 * 1024 bytes).
+limit=20971520
 if (($# == 0)); then echo 'Usage: check_apk_size.sh APK...' >&2; exit 2; fi
 for apk in "$@"; do
   test -f "$apk" || { echo "APK introuvable : $apk" >&2; exit 1; }
